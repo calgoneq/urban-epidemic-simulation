@@ -117,11 +117,31 @@ Każdy moduł losuje wyłącznie przez przekazany generator.
 
 - `BaselineCity` umieszcza wszystkich w jednym miejscu; służy jako przypadek kontrolny. Plan dnia i
   prostą demografię ma `SyntheticCity` (sekcja poniżej), która nie jest jeszcze domyślnym miastem.
-- `NeutralBehavior` nie modeluje ryzyka ani zmęczenia. Argument `public_risk` jest obecnie
-  jawnym przybliżeniem z rzeczywistego I/N, ignorowanym przez tę implementację.
-  Przed badaniem reakcji na publiczne dane ustalimy mechanizm wykrywania i sygnał obserwowany.
-- `NoRestrictions` nie podejmuje interwencji. Podstawowe kontrakty nie zawierają jeszcze
-  hospitalizacji, wykrywania, zamknięć ani kwarantanny. Dodajemy je wspólnie w M3.
+- Zachowania otrzymują udział aktualnie wykrytych zakaźnych w populacji. Model bazowy
+  zachowań ignoruje ten sygnał. Karol może oprzeć reguły polityki na zapotrzebowaniu
+  i pojemności podanych w ostatnim pomiarze.
 - Nie szacujemy R_t. Iloraz liczby chorych z kolejnych dni nie zastępuje takiej estymacji.
 - Testy weryfikują zgodność kodu z przyjętymi regułami. Walidacja wobec danych rzeczywistych
   i analiza wrażliwości należą do kolejnych etapów.
+
+**Wykrywanie i potrzeby opieki (W-04)**
+
+Każda osoba w I ma jedną próbę wykrycia i jedną niezależną próbę wystąpienia
+potrzeby opieki na epizod. Opóźnienia liczymy od wejścia do I. Wartość 0 pozwala
+na zdarzenie już na granicy wejścia, także dla początkowych I w godzinie 0.
+Wyzdrowienie kończy oba statusy. Opóźnienie równe długości I lub większe pomija
+zdarzenie. Osobny generator wyprowadzony z tego samego seed zachowuje
+odtwarzalność i pozwala porównać te same przebiegi bazowe SEIR.
+
+| Parametr | Domyślnie | Interpretacja |
+| --- | --- | --- |
+| `detection_probability` | 0.5 | Prawdopodobieństwo pojedynczego wykrycia w epizodzie I |
+| `detection_delay_hours` | 24 | Godziny od wejścia do I do próby wykrycia |
+| `care_probability` | 0.1 | Prawdopodobieństwo pojedynczej potrzeby łóżka w epizodzie I |
+| `care_delay_hours` | 48 | Godziny od wejścia do I do próby potrzeby łóżka |
+| `bed_capacity` | 10 | Stała dodatnia liczba łóżek |
+
+Są to parametry demonstracyjne. Potrzeba łóżka jest cechą osoby w I.
+Zajętość to mniejsza z liczb zapotrzebowania i pojemności. Pozostałe osoby
+potrzebujące łóżka składają się na niezaspokojoną potrzebę. Opieka jest tu
+licznikiem zasobów. Przebieg choroby i ruch agenta wynikają z osobnych reguł.

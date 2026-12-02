@@ -1,0 +1,11 @@
+{
+  "population": 40,
+  "initial_infected": 4,
+  "days": 7,
+  "seed": 42,
+  "detection_probability": 1.0,
+  "detection_delay_hours": 12,
+  "care_probability": 1.0,
+  "care_delay_hours": 24,
+  "bed_capacity": 2
+}
