@@ -86,16 +86,16 @@ Implementacja `CityModel` z `src/city.py`; harmonogram jest w `src/mobility.py`.
   (2 godziny; wieczorem w dni robocze, w ciągu dnia dla osób bez stałego miejsca, w weekend dla
   wszystkich). Wyjście nigdy nie zastępuje pracy ani szkoły.
 - Plan na dobę jest losowany raz na początku doby (z generatora modelu) i potem tylko odczytywany,
-  więc każdy agent ma dokładnie jedno miejsce w każdej godzinie. Przypisania powstają przy pierwszym
-  `locate`, bo identyfikatory agentów nadaje Mesa. Dla nowego przebiegu twórz nowy obiekt miasta.
+  więc każdy agent ma dokładnie jedno miejsce w każdej godzinie. W samodzielnym wywołaniu miasto może tworzyć przypisania przy pierwszym
+  `locate`. Silnik inicjalizuje je po nadaniu identyfikatorów przez Mesę. Dla nowego przebiegu twórz nowy obiekt miasta.
 - Identyfikatory miejsc: `home-N`, `work-N`, `school-N`, `leisure-N`.
 
 Użycie: `EpidemicModel(config, city=SyntheticCity())`. Szybkie porównanie z miastem bazowym:
 `python -m src.city`.
 
 Ograniczenia: brak geografii i dojazdów (przemieszczenie jest natychmiastowe), brak personelu szkół
-łączącego dzieci z dorosłymi w szkole, brak zamknięć typów miejsc i reakcji na `rules`/`decisions`
-(silnik już stosuje ich mnożniki; zamknięcia wymagają rozszerzonych kontraktów w M3). Silnik
+łączącego dzieci z dorosłymi w szkole.
+Zamknięcia instytucji i zalecenia domowe stosuje silnik do planu miasta. Silnik
 liczy intensywność kontaktów na godzinę niezależnie od liczebności miejsca, więc osoba w małym domu
 i w szkole ma tę samą średnią liczbę potencjalnych kontaktów; miasto zmienia tylko to, z kim się
 kontaktuje. Czy to założenie wystarcza, należy uzgodnić z właścicielem silnika.
@@ -145,3 +145,20 @@ Są to parametry demonstracyjne. Potrzeba łóżka jest cechą osoby w I.
 Zajętość to mniejsza z liczb zapotrzebowania i pojemności. Pozostałe osoby
 potrzebujące łóżka składają się na niezaspokojoną potrzebę. Opieka jest tu
 licznikiem zasobów. Przebieg choroby i ruch agenta wynikają z osobnych reguł.
+
+**Zalecenia domowe i koszt aktywności**
+
+W mieście syntetycznym silnik ustala gospodarstwa dla całej zamkniętej
+populacji przed pierwszą decyzją zachowania. Domownicy dostają zalecenie po
+wykryciu innej osoby w domu. Zalecenie obejmuje przedział od chwili wykrycia
+do tej godziny powiększonej o skonfigurowany czas, z wyłącznym końcem.
+Kolejne wykrycie u innego domownika wydłuża zalecenie. Wyzdrowienie kończy
+izolację chorego, a kwarantanna domowników dobiega końca we własnym terminie.
+
+Po decyzji zachowania silnik wyznacza faktyczne miejsca. Osoba przestrzegająca
+zalecenia domowego pozostaje w swoim domu, gdzie obowiązują zwykłe kontakty
+z innymi obecnymi osobami. Zamknięcie szkoły lub miejsca pracy także kieruje
+agenta do domu. Każda zaplanowana, ale opuszczona godzina pracy lub nauki
+liczy się raz, również przy kilku równoczesnych powodach pozostania w domu.
+Czas wolny nie wchodzi do tego miernika. Parametry przykładu (m.in. kwarantanna
+48 godzin) służą sprawdzeniu kodu. Wariant domyślny ma wyłączone oba zalecenia.

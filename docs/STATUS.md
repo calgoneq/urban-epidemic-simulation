@@ -3,7 +3,8 @@
 Działają silnik godzinowy, miasto z rytmem dobowym (L-01), polityka stała i okresowa
 (K-01) oraz obserwacje W-04. Przykład opieki można uruchomić przez
 `python main.py --config configs/health_demo.json`. Wyniki zawierają dane do
-reguł Karola i wykresów Mishy. Zmęczenie restrykcjami, panel oraz porównanie
+reguł Karola i wykresów Mishy. Scenariusz `configs/households_demo.json` uruchamia izolację,
+kwarantannę domowników i pomiar opuszczonych godzin pracy lub szkoły. Zmęczenie restrykcjami, panel oraz porównanie
 strategii pozostają w planie zespołu.
 
 Kontrolny wynik domyślnego przebiegu dla zapisanych zależności i seed=42:

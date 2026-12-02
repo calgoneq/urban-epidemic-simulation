@@ -26,8 +26,9 @@ class PersonAgent(Agent):
         if elapsed == config.care_delay_hours:
             self.needs_care = self.model.health_rng.random() < config.care_probability
 
-    def view(self) -> AgentView:
-        return AgentView(self.unique_id, self.state, self.location_id, self.detected_since is not None)
+    def view(self, *, isolation_ordered: bool = False, quarantine_ordered: bool = False) -> AgentView:
+        return AgentView(self.unique_id, self.state, self.location_id,
+                         self.detected_since is not None, isolation_ordered, quarantine_ordered)
 
     def expose(self, hour: int) -> None:
         if self.state is not HealthState.SUSCEPTIBLE:

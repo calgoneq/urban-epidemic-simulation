@@ -11,7 +11,8 @@ import pandas as pd
 
 from src.agent import PersonAgent
 from src.behavior import NeutralBehavior
-from src.city import BaselineCity
+from src.city import BaselineCity, SyntheticCity
+from src.households import HouseholdResponse
 from src.config import SimulationConfig
 from src.contracts import (
     BehaviorModel, CityModel, HealthState, MetricsSnapshot, PolicyModel, PolicyRules,
@@ -31,7 +32,14 @@ class EpidemicModel(mesa.Model):
         super().__init__(seed=config.seed)
         self.config = config
         self.health_rng = Random(f"health:{config.seed}")
-        self.city = city if city is not None else BaselineCity()
+        if city is None:
+            city = SyntheticCity() if config.city_type == "synthetic" else BaselineCity()
+        self.city = city
+        self.households = HouseholdResponse(city) if isinstance(city, SyntheticCity) else None
+        if self.households is None and (config.isolate_detected or config.household_quarantine_hours):
+            raise ValueError("Household measures require SyntheticCity (city_type=synthetic).")
+        self.isolation_orders = self.quarantine_orders = 0
+        self.planned_activity_hours = self.lost_activity_hours = 0 if self.households else None
         self.policy = policy if policy is not None else NoRestrictions()
         self.behavior = behavior if behavior is not None else NeutralBehavior()
         self.elapsed_hours = 0
@@ -47,6 +55,9 @@ class EpidemicModel(mesa.Model):
         self.random.shuffle(states)
         for state in states:
             PersonAgent(self, state)
+
+        if self.households:
+            self.households.initialize(self.agents, self.random)
 
         initial = self._snapshot(new_infections=0)
         self.rules = self.policy.decide(initial, day=0)
@@ -82,6 +93,10 @@ class EpidemicModel(mesa.Model):
             bed_capacity=self.config.bed_capacity,
             occupied_beds=occupied,
             unmet_care=demand - occupied,
+            isolation_orders=self.isolation_orders,
+            quarantine_orders=self.quarantine_orders,
+            planned_activity_hours=self.planned_activity_hours,
+            lost_activity_hours=self.lost_activity_hours,
         )
 
     def step(self) -> None:
@@ -93,7 +108,18 @@ class EpidemicModel(mesa.Model):
             self.rules = self.policy.decide(self.metrics, day=hour // 24)
 
         people = list(self.agents)
-        views = tuple(agent.view() for agent in people)
+        if self.households is None and (self.rules.close_workplaces or self.rules.close_schools):
+            raise ValueError("Workplace and school closures require SyntheticCity.")
+        quarantine_until = {}
+        if self.households and self.config.household_quarantine_hours:
+            self.households.notify_households(people, hour, self.config.household_quarantine_hours)
+            quarantine_until = self.households.quarantine_until
+        views = tuple(agent.view(
+            isolation_ordered=self.config.isolate_detected and agent.detected_since is not None,
+            quarantine_ordered=hour < quarantine_until.get(agent.unique_id, 0),
+        ) for agent in people)
+        self.isolation_orders = sum(view.isolation_ordered for view in views)
+        self.quarantine_orders = sum(view.quarantine_ordered for view in views)
         public_risk = self.metrics.public_risk
         decisions = {
             view.unique_id: self.behavior.decide(view, self.rules, public_risk, self.random)
@@ -104,6 +130,11 @@ class EpidemicModel(mesa.Model):
             raise ValueError("City must return exactly one location for every agent.")
         if any(not isinstance(place, str) or not place.strip() for place in locations.values()):
             raise ValueError("Location IDs must be non-empty strings.")
+
+        if self.households:
+            locations, self.planned_activity_hours, self.lost_activity_hours = self.households.apply(
+                views, locations, decisions, self.rules
+            )
 
         groups = defaultdict(list)
         for agent in people:

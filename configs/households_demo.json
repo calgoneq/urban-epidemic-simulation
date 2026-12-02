@@ -1,0 +1,11 @@
+{
+  "city_type": "synthetic",
+  "population": 100,
+  "initial_infected": 5,
+  "days": 7,
+  "seed": 42,
+  "detection_probability": 1.0,
+  "detection_delay_hours": 6,
+  "isolate_detected": true,
+  "household_quarantine_hours": 48
+}

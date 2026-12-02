@@ -23,15 +23,22 @@ class SimulationConfig:
     care_probability: float = 0.1
     care_delay_hours: int = 48
     bed_capacity: int = 10
+    city_type: str = "baseline"
+    isolate_detected: bool = False
+    household_quarantine_hours: int = 0
 
     def __post_init__(self) -> None:
         positive_ints = ("population", "days", "latent_hours", "infectious_hours", "bed_capacity")
-        nonnegative_ints = ("initial_infected", "initial_exposed", "seed", "detection_delay_hours", "care_delay_hours")
+        nonnegative_ints = ("initial_infected", "initial_exposed", "seed", "detection_delay_hours", "care_delay_hours", "household_quarantine_hours")
         for name in positive_ints + nonnegative_ints:
             value = getattr(self, name)
             minimum = 1 if name in positive_ints else 0
             if type(value) is not int or value < minimum:
                 raise ValueError(f"{name} must be an integer >= {minimum}.")
+        if self.city_type not in ("baseline", "synthetic"):
+            raise ValueError("city_type must be baseline or synthetic.")
+        if type(self.isolate_detected) is not bool:
+            raise ValueError("isolate_detected must be a boolean.")
         if self.initial_infected + self.initial_exposed > self.population:
             raise ValueError("initial_infected + initial_exposed exceeds population.")
         for name in ("contacts_per_day", "transmission_probability", "detection_probability", "care_probability"):
