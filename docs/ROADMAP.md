@@ -10,8 +10,8 @@ i adaptacyjnych strategii ograniczania kontaktów oraz kwarantanny?
 | --- | --- | --- | --- |
 | M0 | Zakres, konfiguracja i pierwsze kontrakty; każdy moduł ma wejście i wyjście | Wojciech | Gotowe dla fundamentu |
 | M1 | Godzinowy SEIR, seed, CLI, CSV/JSON/PNG i testy mechaniki | Wojciech | Gotowe w 0.1 |
-| M2 | Domy, praca, szkoła i miejsca spotkań; przypisania i ruch zgodny z harmonogramem | Łukasz | Do wykonania |
-| M3 | Potrzeby opieki, wykrywanie przypadków, izolacja/kwarantanna oraz 3 strategie restrykcji | Karol; mechanika zdrowia i integracja: Wojciech | Do wykonania |
+| M2 | Domy, praca, szkoła i miejsca spotkań; przypisania i ruch zgodny z harmonogramem | Łukasz | Miasto i harmonogram scalone (#8), wyjątek demograficzny w #10 |
+| M3 | Potrzeby opieki, wykrywanie przypadków, izolacja/kwarantanna oraz 3 strategie restrykcji | Karol; mechanika zdrowia i integracja: Wojciech | Reguły stałe i harmonogram w #9, wykrywanie i opieka w W-04 |
 | M4 | Zróżnicowane przestrzeganie zasad, ryzyko, zmęczenie i maseczki wpływają na model | Raman | Do wykonania |
 | M5 | Dashboard parametrów, uruchamianie/reset, wykresy i eksport | Misha | Do wykonania |
 | M6 | Powtarzalne eksperymenty, przegląd parametrów strategii i analiza wrażliwości | Cały zespół; eksperymenty: Karol | Do wykonania |

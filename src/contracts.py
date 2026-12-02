@@ -26,6 +26,7 @@ class AgentView:
     unique_id: int
     state: HealthState
     location_id: str
+    detected: bool = False
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,12 @@ class MetricsSnapshot:
     policy_name: str
     policy_contact_multiplier: float
     mean_behavior_contact_multiplier: float
+    detected_infectious: int = 0
+    public_risk: float = 0.0
+    care_demand: int = 0
+    bed_capacity: int = 0
+    occupied_beds: int = 0
+    unmet_care: int = 0
 
 
 class PolicyModel(Protocol):

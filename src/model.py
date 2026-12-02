@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 from dataclasses import fields
 import math
+from random import Random
 
 import mesa
 from mesa.datacollection import DataCollector
@@ -29,6 +30,7 @@ class EpidemicModel(mesa.Model):
     ):
         super().__init__(seed=config.seed)
         self.config = config
+        self.health_rng = Random(f"health:{config.seed}")
         self.city = city if city is not None else BaselineCity()
         self.policy = policy if policy is not None else NoRestrictions()
         self.behavior = behavior if behavior is not None else NeutralBehavior()
@@ -59,6 +61,9 @@ class EpidemicModel(mesa.Model):
 
     def _snapshot(self, new_infections: int) -> MetricsSnapshot:
         counts = Counter(agent.state for agent in self.agents)
+        detected = sum(agent.detected_since is not None for agent in self.agents)
+        demand = sum(agent.needs_care for agent in self.agents)
+        occupied = min(demand, self.config.bed_capacity)
         return MetricsSnapshot(
             hour=self.elapsed_hours,
             day=self.elapsed_hours / 24,
@@ -71,6 +76,12 @@ class EpidemicModel(mesa.Model):
             policy_name=self.rules.name,
             policy_contact_multiplier=self.rules.contact_multiplier,
             mean_behavior_contact_multiplier=self.mean_behavior_contact_multiplier,
+            detected_infectious=detected,
+            public_risk=detected / self.config.population,
+            care_demand=demand,
+            bed_capacity=self.config.bed_capacity,
+            occupied_beds=occupied,
+            unmet_care=demand - occupied,
         )
 
     def step(self) -> None:
@@ -83,9 +94,7 @@ class EpidemicModel(mesa.Model):
 
         people = list(self.agents)
         views = tuple(agent.view() for agent in people)
-        # No detection system exists yet: this is explicitly a true-prevalence
-        # proxy. NeutralBehavior ignores it; see docs/MODEL.md before extending.
-        public_risk = self.metrics.I / self.config.population
+        public_risk = self.metrics.public_risk
         decisions = {
             view.unique_id: self.behavior.decide(view, self.rules, public_risk, self.random)
             for view in views

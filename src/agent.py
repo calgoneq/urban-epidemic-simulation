@@ -11,9 +11,23 @@ class PersonAgent(Agent):
         self.state = state
         self.state_since_hour = 0
         self.location_id = "community"
+        self.detected_since: int | None = None
+        self.needs_care = False
+        self._observe(0)
+
+    def _observe(self, hour: int) -> None:
+        if self.state is not HealthState.INFECTIOUS:
+            return
+        elapsed = hour - self.state_since_hour
+        config = self.model.config
+        if elapsed == config.detection_delay_hours:
+            if self.model.health_rng.random() < config.detection_probability:
+                self.detected_since = hour
+        if elapsed == config.care_delay_hours:
+            self.needs_care = self.model.health_rng.random() < config.care_probability
 
     def view(self) -> AgentView:
-        return AgentView(self.unique_id, self.state, self.location_id)
+        return AgentView(self.unique_id, self.state, self.location_id, self.detected_since is not None)
 
     def expose(self, hour: int) -> None:
         if self.state is not HealthState.SUSCEPTIBLE:
@@ -32,3 +46,6 @@ class PersonAgent(Agent):
         ):
             self.state = HealthState.RECOVERED
             self.state_since_hour = hour
+            self.detected_since = None
+            self.needs_care = False
+        self._observe(hour)

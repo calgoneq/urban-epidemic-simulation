@@ -66,8 +66,19 @@ Dashboard odczytuje dane lub uruchamia `EpidemicModel`; nie implementuje drugiej
 mechaniki epidemii. Zmiana kontrolki Streamlit nie powinna przypadkowo ponownie wykonywać
 symulacji. Wynik przebiegu należy przechowywać w stanie sesji.
 
-**Planowane rozszerzenie kontraktów**
+**Obserwacje dla polityki, zachowań i CSV**
 
-Przed M3 uzgadniamy status wykrycia, izolację i kwarantannę, pojemność i zapotrzebowanie
-opieki, zamknięcia typów miejsc oraz mierzenie utraty aktywności. Te pola nie są jeszcze
-obsługiwane. Nie zastępujemy ich pozornymi zerowymi wynikami w wykresach.
+`AgentView.detected` opisuje wykrycie bieżącego przypadku I. Zachowanie
+otrzymuje `public_risk = detected_infectious / population` z początku godziny.
+Polityka podejmuje decyzję na podstawie ostatniego snapshotu na granicy doby.
+
+| Kolumna | Znaczenie na granicy godziny |
+| --- | --- |
+| `detected_infectious`, `public_risk` | Liczba i udział aktualnie wykrytych zakaźnych w całej populacji |
+| `care_demand`, `bed_capacity` | Liczba osób potrzebujących łóżka i liczba dostępnych miejsc ogółem |
+| `occupied_beds`, `unmet_care` | Zajęte łóżka i osoby oczekujące ponad pojemność |
+
+Są to stany chwilowe. Dla stanu końcowego dnia wybierz ostatni pomiar, dla
+szczytu weź maksimum. W starszych CSV kolumny mogą być nieobecne.
+Do wykrywania przeciążenia można użyć `care_demand / bed_capacity`;
+wartość większa od 1 oznacza przekroczenie pojemności.

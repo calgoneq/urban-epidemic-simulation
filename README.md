@@ -7,11 +7,11 @@ Celem jest porównanie strategii kwarantanny i ograniczania kontaktów przy zmie
 się przestrzeganiu zasad przez mieszkańców. Docelowy model połączy epidemię SEIR,
 mobilność w mieście, zachowania społeczne i obciążenie opieki zdrowotnej.
 
-**Aktualna wersja: 0.1 — fundament silnika.** Działa godzinowa symulacja SEIR
-w Mesie, konfiguracja JSON, powtarzalne losowanie, zapis CSV/JSON i wykres PNG.
-Miasto, zachowania i polityka mają proste implementacje zastępcze oraz wspólne interfejsy.
-Nie są jeszcze zaimplementowane hospitalizacje, kwarantanna, zmęczenie restrykcjami,
-optymalizacja ani dashboard. Parametry przykładowe nie są kalibracją konkretnej choroby.
+Silnik Mesa zapisuje godzinowe stany SEIR, wykryte przypadki, zapotrzebowanie
+na opiekę oraz zajęte i brakujące łóżka. Dostępne są miasto syntetyczne,
+stałe ograniczenia kontaktów i harmonogram restrykcji. Konfiguracja w JSON,
+seed i eksport CSV/JSON/PNG umożliwiają powtarzanie przebiegów. Parametry
+służą demonstracji modelu.
 
 **Uruchomienie**
 
@@ -52,6 +52,7 @@ instaluje dodatkowo narzędzie do testów. Nie ma potrzeby instalowania projektu
 ```bash
 python main.py --days 30 --population 200 --seed 7
 python main.py --config configs/no_transmission.json
+python main.py --config configs/health_demo.json
 python main.py --days 10 --no-plot
 python main.py --help
 ```
@@ -74,7 +75,7 @@ Wyniki nie nadpisują wcześniejszych przebiegów i są ignorowane przez Git.
 | Osoba | Odpowiedzialność | Główne pliki |
 | --- | --- | --- |
 | Wojciech Caldzudis | Architektura, silnik Mesa, SEIR, transmisja i integracja | `src/agent.py`, `src/model.py`, `src/config.py`, `src/contracts.py` |
-| Łukasz Borysiuk | Miasto, miejsca aktywności i mobilność | `src/city.py`, przyszły `src/mobility.py` |
+| Łukasz Borysiuk | Miasto, miejsca aktywności i mobilność | `src/city.py`, `src/mobility.py` |
 | Raman Chmirou | Ryzyko, zmęczenie i przestrzeganie zasad | `src/behavior.py` |
 | Karol Baran | Strategie ograniczeń, kwarantanna i eksperymenty | `src/policies.py`, przyszły `src/experiments.py` |
 | Misha Daniov | Dashboard, wizualizacja i prezentacja wyników | przyszłe `app.py`, `src/charts.py`; uzgodnione zmiany w `src/results.py` |
