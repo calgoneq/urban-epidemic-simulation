@@ -70,19 +70,14 @@ przy tworzeniu polityki. Pusta lista oznacza brak ograniczeń.
 
 Restrykcje włączają się, gdy epidemia rośnie, i wyłączają, gdy opada.
 
-### Sygnał wejściowy
+### Sygnał wejściowy dla K-02
 
-Polityka dostaje tylko ostatni `MetricsSnapshot`. Dostępne dziś pola:
-`I`, `E`, `new_infections`, `cumulative_infections`.
-
-- `new_infections` w snapshocie dotyczy tylko **ostatniej godziny**, więc jest zbyt szumiące.
-  Dobowe nowe zakażenia liczymy jako różnicę `cumulative_infections` między kolejnymi
-  wywołaniami (polityka zapamiętuje poprzednią wartość).
-- Wygładzanie: średnia z ostatnich `window_days` dni, żeby jeden losowy dzień nie przełączał zasad.
-- Alternatywnie udział zakaźnych `I / N` (N = S+E+I+R).
-
-To jest **prawdziwa** liczba zakażonych, a nie wykryte przypadki. Wykrywania jeszcze nie ma
-(patrz W-04), więc strategia jest przybliżeniem i tak ją nazywamy w wynikach.
+Polityka dostaje ostatni `MetricsSnapshot` na granicy doby. W-04 udostępnia
+`care_demand / bed_capacity`, czyli stosunek całego zapotrzebowania na łóżka
+do pojemności. Może on przekroczyć 1. `occupied_beds` pokazuje tylko osoby
+mieszczące się w limicie. Osobny sygnał `public_risk` podaje udział wykrytych
+zakaźnych w populacji. Każdy z tych wskaźników ma inne jednostki i wymaga
+osobnego doboru progów.
 
 ### Parametry
 
@@ -99,20 +94,19 @@ Wymóg: `deactivation_threshold < activation_threshold`.
 ### Logika dnia (pseudokod)
 
 ```text
-signal = średnia dobowych nowych zakażeń z ostatnich window_days
+signal = obserwowane care_demand / bed_capacity (opcjonalnie wygładzone po dniach)
 if restrykcje wyłączone and signal >= activation_threshold:
     włącz; zapamiętaj dzień startu
 elif restrykcje włączone and signal <= deactivation_threshold
         and (day - dzień startu) >= min_duration_days:
     wyłącz
-zwróć PolicyRules(restriction_multiplier) jeśli włączone, inaczej PolicyRules()
+zwróć PolicyRules(contact_multiplier=restriction_multiplier) jeśli włączone, inaczej PolicyRules()
 ```
 
 ### Co zostaje do M3
 
-Docelowy sygnał to obciążenie opieki zdrowotnej (zajęte łóżka / pojemność) albo liczba
-wykrytych przypadków. Wymaga to rozszerzenia kontraktów (W-04): status wykrycia, potrzeby
-i pojemność opieki. Do tego czasu nie zastępujemy brakujących danych zerami w wykresach.
+W K-02 Karol podłącza progi do metryk opieki, określa zamykane miejsca
+i sprawdza skutki z miastem syntetycznym. Kontrakt opisuje `docs/INTERFACES.md`.
 
 ### Optymalizacja (M6)
 
@@ -131,10 +125,5 @@ Dostępne już teraz (z `metrics.csv`):
 | Dni z restrykcjami | liczba dni, w których `policy_contact_multiplier < 1` |
 | Przybliżony koszt społeczny | suma po dniach z `1 - policy_contact_multiplier` |
 
-Wymagają rozszerzenia modelu (po W-04):
-
-| Metryka | Wymaga |
-| --- | --- |
-| Przeciążenie opieki | pojemności i zapotrzebowania opieki |
-| Utracone godziny aktywności | mierzenia zaplanowanej vs. wykonanej aktywności |
-| Skuteczność wykrywania | statusu
+W-04 dodaje do eksportu `unmet_care`, `detected_infectious` oraz godzinowe
+`planned_activity_hours` i `lost_activity_hours` dla miasta syntetycznego.

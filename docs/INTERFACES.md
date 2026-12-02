@@ -82,3 +82,29 @@ Są to stany chwilowe. Dla stanu końcowego dnia wybierz ostatni pomiar, dla
 szczytu weź maksimum. W starszych CSV kolumny mogą być nieobecne.
 Do wykrywania przeciążenia można użyć `care_demand / bed_capacity`;
 wartość większa od 1 oznacza przekroczenie pojemności.
+
+**Izolacja, kwarantanna i aktywność**
+
+W konfiguracji przebiegu `city_type="synthetic"` wybiera miasto Łukasza.
+`isolate_detected` uruchamia izolację od wykrycia do wyjścia z I.
+`household_quarantine_hours` określa czas kwarantanny domowników od wykrycia
+każdego nowego przypadku. Wartość 0 wyłącza kwarantannę. Są to osobne
+ustawienia scenariusza, więc można porównywać strategie przy tych samych
+zasadach postępowania z wykrytym przypadkiem.
+
+- **Raman** dostaje na wejściu `AgentView.isolation_ordered` i
+  `quarantine_ordered`. Zwraca `BehaviorDecision.follows_stay_home` dla
+  danej godziny. Domyślna wartość to `True`.
+- **Karol** może zwrócić `PolicyRules(close_schools=True, close_workplaces=True)`
+  lub zamknąć tylko jeden rodzaj miejsca. Zamknięcie obowiązuje także osoby,
+  które ignorują indywidualne zalecenie. Sam mnożnik kontaktów nie odwołuje zajęć.
+- **Łukasz** dostarcza plan dnia i przypisania domu, szkoły i miejsca pracy
+  przez `SyntheticCity`. Silnik porównuje pierwotny plan z faktyczną lokalizacją.
+- **Misha** sumuje `planned_activity_hours` i `lost_activity_hours` w czasie.
+  Jednostką jest osobogodzina pracy lub szkoły. W mieście bazowym obie kolumny
+  są puste, bo ten wariant nie wyznacza planu. `isolation_orders` i
+  `quarantine_orders` liczą osoby objęte każdym typem zalecenia w zakończonej
+  godzinie. Jedna osoba może podlegać obu zaleceniom. W wierszu początkowym
+  nie upłynęła żadna godzina.
+
+Przykład przez CLI: `python main.py --config configs/households_demo.json`.

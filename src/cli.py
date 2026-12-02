@@ -18,20 +18,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", type=Path, default=ROOT / "configs" / "default.json")
     parser.add_argument("--days", type=int, help="Nadpisz liczbę dni z konfiguracji.")
     parser.add_argument("--population", type=int, help="Nadpisz wielkość populacji.")
+    parser.add_argument("--city", dest="city_type", choices=("baseline", "synthetic"), help="Wybór modelu miasta.")
     parser.add_argument("--seed", type=int, help="Ziarno generatora losowego.")
     parser.add_argument("--output", type=Path, default=ROOT / "data" / "runs", help="Katalog nadrzędny wyników; każdy przebieg ma własny podkatalog.")
     parser.add_argument("--no-plot", action="store_true", help="Zapisz dane bez pliku PNG.")
     args = parser.parse_args(argv)
     try:
         config = SimulationConfig.from_json(args.config)
-        overrides = {name: getattr(args, name) for name in ("days", "population", "seed") if getattr(args, name) is not None}
+        overrides = {name: getattr(args, name) for name in ("days", "population", "seed", "city_type") if getattr(args, name) is not None}
         config = replace(config, **overrides)
+        start = time.perf_counter()
+        model = EpidemicModel(config)
     except (OSError, ValueError, TypeError) as error:
         parser.error(str(error))
 
     print(f"SEIR | populacja={config.population} | dni={config.days} | seed={config.seed}")
-    start = time.perf_counter()
-    model = EpidemicModel(config)
     history = model.run()
     elapsed = time.perf_counter() - start
     try:

@@ -53,6 +53,7 @@ instaluje dodatkowo narzędzie do testów. Nie ma potrzeby instalowania projektu
 python main.py --days 30 --population 200 --seed 7
 python main.py --config configs/no_transmission.json
 python main.py --config configs/health_demo.json
+python main.py --config configs/households_demo.json
 python main.py --days 10 --no-plot
 python main.py --help
 ```
