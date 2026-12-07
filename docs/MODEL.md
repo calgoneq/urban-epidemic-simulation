@@ -113,6 +113,44 @@ lub kontaktach nie ma nowych zakażeń; obecni chorzy nadal przechodzą do R.
 Powtarzalność dotyczy tego samego kodu, konfiguracji, implementacji modułów i środowiska.
 Każdy moduł losuje wyłącznie przez przekazany generator.
 
+**Model zachowań i zmęczenia restrykcjami (`AdaptiveBehavior`, R-01)**
+
+Implementacja `BehaviorModel` w `src/behavior.py` (`AdaptiveBehavior` z konfiguracją
+`BehaviorConfig`). Każdy agent posiada indywidualne cechy losowane raz przy pierwszym
+wywołaniu `decide` wyłącznie z przekazanego generatora `rng`:
+
+- `compliance` $\in [0.2, 1.0]$ (bezwymiarowe): bazowa skłonność do przestrzegania zaleceń.
+- `risk_sensitivity` $\in [0.1, 1.0]$ (bezwymiarowe): wrażliwość na postrzegane ryzyko.
+- `fatigue` $\in [0.0, 1.0]$ (bezwymiarowe): stan zmęczenia restrykcjami przechowywany per agent,
+  początkowo `0.0`.
+
+Ewolucja zmęczenia w jednym kroku godzinowym (`enable_fatigue: bool = True`):
+
+- Gdy obowiązują restrykcje (`restriction_strength = 1 - rules.contact_multiplier > 0`),
+  zmęczenie rośnie: `fatigue = min(1.0, fatigue + (fatigue_buildup_per_day / 24) * restriction_strength)`.
+- Gdy brak restrykcji (`restriction_strength == 0`), zmęczenie maleje:
+  `fatigue = max(0.0, fatigue - fatigue_recovery_per_day / 24)`.
+- Przy `enable_fatigue=False` zmęczenie pozostaje równe `0.0` (przypadek kontrolny).
+
+Wzór na mnożniki decyzji w godzinie `t`:
+
+```text
+effective_compliance = clip(compliance * (1 - fatigue_penalty * fatigue), 0.0, 1.0)
+caution = policy_weight * effective_compliance * restriction_strength
+        + risk_weight * risk_sensitivity * clip(public_risk, 0.0, 1.0)
+contact_multiplier = clip(1.0 - caution, 0.0, 1.0)
+transmission_multiplier = clip(1.0 - transmission_caution_scale * caution, 0.0, 1.0)
+```
+
+Domyślne parametry `BehaviorConfig` (wartości demonstracyjne): `compliance_range=(0.2, 1.0)`,
+`risk_sensitivity_range=(0.1, 1.0)`, `fatigue_buildup_per_day=0.08` (1/doba),
+`fatigue_recovery_per_day=0.04` (1/doba), `fatigue_penalty=0.7`, `policy_weight=0.5`,
+`risk_weight=0.8`, `transmission_caution_scale=0.5`, `enable_fatigue=True`.
+
+Ograniczenia: `AdaptiveBehavior` nie modyfikuje stanów choroby (S/E/I/R) ani sposobu
+wyliczania `public_risk = I / N` w silniku; zwraca wyłącznie mnożniki w `[0.0, 1.0]`.
+Dla każdego niezależnego przebiegu należy tworzyć nowy obiekt `AdaptiveBehavior`.
+
 **Ograniczenia i dalsze decyzje**
 
 - `BaselineCity` umieszcza wszystkich w jednym miejscu; służy jako przypadek kontrolny. Plan dnia i
