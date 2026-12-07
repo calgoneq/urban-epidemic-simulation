@@ -143,7 +143,21 @@ class SyntheticCity:
             )
 
     def _make_households(self, ids: list[int], roles: dict[int, Role], rng: Random) -> dict[int, str]:
-        """Partition agents into households, each with an adult when one is available."""
+        """Partition agents into households, each with an adult when one is available.
+
+        Sizes are drawn from ``household_size_weights`` (1 to ``len(weights)`` people)
+        until everybody is covered. Every household first receives one adult. Then:
+
+        * adults >= drawn households: the rest fills the drawn sizes exactly, so the
+          size limit holds;
+        * adults < drawn households: only as many households exist as there are adults
+          (never a household without an adult), the rest fills the free drawn slots and
+          the overflow goes to uniformly random households, so a household can be
+          larger than ``len(weights)``;
+        * no adults at all: households consist of children and follow the drawn sizes.
+
+        See "Miasto syntetyczne" in docs/MODEL.md.
+        """
         weights = self.config.household_size_weights
         sizes: list[int] = []
         total = 0

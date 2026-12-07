@@ -75,8 +75,23 @@ Implementacja `CityModel` z `src/city.py`; harmonogram jest w `src/mobility.py`.
 
 - Role: dziecko (szkoła), pracownik (miejsce pracy), osoba bez stałego miejsca w ciągu dnia.
   Rola jest losowana raz na agenta; domyślnie 20% dzieci i 65% pracujących wśród pozostałych.
-- Gospodarstwa domowe mają od 1 do 6 osób (wagi w `household_size_weights`). Każde ma co najmniej
-  jedną osobę dorosłą, o ile w populacji są dorośli.
+- Gospodarstwa domowe: rozmiary są losowane z wag `household_size_weights` (domyślnie od 1 do 6 osób),
+  aż do objęcia całej populacji. Każdy dom najpierw dostaje jedną osobę dorosłą, o ile w populacji są
+  dorośli. Dalej obowiązuje reguła zależna od liczby dorosłych:
+  - dorosłych jest co najmniej tyle, ile wylosowanych domów: pozostałe osoby wypełniają wylosowane
+    rozmiary co do jednej, więc limit rozmiaru (domyślnie 6) jest zachowany;
+  - dorosłych jest mniej niż wylosowanych domów (np. przy bardzo wysokim `child_fraction`): powstaje
+    tyle domów, ilu jest dorosłych, i żaden dom nie jest bez dorosłego. Pozostałe osoby zajmują wolne
+    wylosowane miejsca, a po ich wyczerpaniu trafiają do losowo wybranego domu (rozkład równomierny).
+    Limit rozmiaru nie jest wtedy gwarantowany: dla 100 osób, `child_fraction=0.9` i seed 7 powstaje
+    6 domów, największy ma 32 osoby. Jest to świadome uproszczenie; generator nie dodaje dorosłych ani
+    nie tworzy domów bez dorosłego, jeśli dorośli są dostępni;
+  - w populacji nie ma dorosłych: powstają domy złożone z dzieci o wylosowanych rozmiarach.
+
+  Przy eksperymentach ze strukturą populacji rozmiary domów można sprawdzić przez `city.household(home_id)`;
+  `city.summary()` podaje tylko ich liczbę. Gdyby zespół przyjął twardy limit, trzeba będzie zmienić
+  generator, ten opis i testy `test_household_*` w `tests/test_city.py` (powstanie wtedy możliwość domu bez
+  dorosłego).
 - Miejsca pracy i szkoły mają nierówne rozmiary (rozkład log-normalny, średnia
   `mean_workplace_size` / `mean_school_size`). Miejsc rozrywki jest tyle, że przypada
   `people_per_leisure_venue` osób na miejsce; każdy agent wybiera spośród `favorite_venues`.

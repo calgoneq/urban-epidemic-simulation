@@ -77,6 +77,66 @@ def test_household_sizes_follow_configuration():
     assert sizes == {3}
 
 
+def household_sizes(city: SyntheticCity, ids) -> dict[str, int]:
+    homes = {city.resident(i).home for i in ids}
+    return {home: len(city.household(home)) for home in homes}
+
+
+def test_household_size_limit_holds_when_adults_are_not_scarce():
+    """Enough adults: the rest fills the drawn sizes exactly, so 1..6 people per home."""
+    limit = len(CityConfig().household_size_weights)
+    for seed in range(20):
+        city = SyntheticCity(CityConfig(child_fraction=0.2))
+        ids = list(range(200))
+        city.generate(ids, Random(seed))
+        sizes = household_sizes(city, ids)
+        assert sum(sizes.values()) == len(ids)
+        assert 1 <= min(sizes.values()) and max(sizes.values()) <= limit
+
+
+def test_household_shortage_of_adults_gives_one_household_per_adult_and_larger_homes():
+    """Documented rule (docs/MODEL.md): with fewer adults than drawn homes there are as many
+    homes as adults, each has an adult, and the size limit is not guaranteed.
+
+    If the team adopts a hard size limit, this test must be changed together with the generator
+    and the description, because homes without an adult would then be possible.
+    """
+    limit = len(CityConfig().household_size_weights)
+    ids = list(range(100))
+    city = SyntheticCity(CityConfig(child_fraction=0.9))
+    city.generate(ids, Random(7))  # the case from issue #10
+
+    adults = [i for i in ids if city.resident(i).role is not Role.CHILD]
+    sizes = household_sizes(city, ids)
+    assert sum(sizes.values()) == len(ids)  # everybody has exactly one home
+    assert len(sizes) == len(adults) < 100 * 0.2  # one home per adult, far fewer than drawn
+    assert max(sizes.values()) > limit  # the documented consequence of the rule
+    for home in sizes:
+        assert any(city.resident(i).role is not Role.CHILD for i in city.household(home))
+
+    for seed in range(30):  # the invariants hold for other seeds too
+        other = SyntheticCity(CityConfig(child_fraction=0.9))
+        other.generate(ids, Random(seed))
+        other_adults = sum(other.resident(i).role is not Role.CHILD for i in ids)
+        other_sizes = household_sizes(other, ids)
+        assert sum(other_sizes.values()) == len(ids)
+        assert len(other_sizes) <= other_adults
+        assert all(any(other.resident(i).role is not Role.CHILD for i in other.household(h))
+                   for h in other_sizes)
+
+
+def test_household_without_any_adult_consists_of_children_with_drawn_sizes():
+    """No adults in the population: homes of children only, sizes within the configured range."""
+    limit = len(CityConfig().household_size_weights)
+    ids = list(range(100))
+    city = SyntheticCity(CityConfig(child_fraction=1))
+    city.generate(ids, Random(3))
+    assert all(city.resident(i).role is Role.CHILD for i in ids)
+    sizes = household_sizes(city, ids)
+    assert sum(sizes.values()) == len(ids)
+    assert 1 <= min(sizes.values()) and max(sizes.values()) <= limit
+
+
 # --------------------------------------------------------------------- schedule
 def test_night_hours_are_spent_at_home(strict_city):
     city, agents, history = strict_city
