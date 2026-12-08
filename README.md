@@ -10,8 +10,9 @@ mobilność w mieście, zachowania społeczne i obciążenie opieki zdrowotnej.
 **Aktualna wersja: 0.1 — fundament silnika.** Działa godzinowa symulacja SEIR
 w Mesie, konfiguracja JSON, powtarzalne losowanie, zapis CSV/JSON i wykres PNG.
 Miasto, zachowania i polityka mają proste implementacje zastępcze oraz wspólne interfejsy.
-Nie są jeszcze zaimplementowane hospitalizacje, kwarantanna, zmęczenie restrykcjami,
-optymalizacja ani dashboard. Parametry przykładowe nie są kalibracją konkretnej choroby.
+Dashboard Streamlit odczytuje zapisane przebiegi i uruchamia nowe symulacje.
+Nie są jeszcze zaimplementowane hospitalizacje, kwarantanna, zmęczenie restrykcjami
+ani optymalizacja. Parametry przykładowe nie są kalibracją konkretnej choroby.
 
 **Uruchomienie**
 
@@ -69,6 +70,14 @@ Każdy przebieg tworzy osobny katalog `data/runs/<identyfikator>/`:
 Wyniki nie nadpisują wcześniejszych przebiegów i są ignorowane przez Git.
 `--output` zmienia katalog nadrzędny dla nowych przebiegów.
 
+**Dashboard**
+
+```bash
+python -m streamlit run app.py
+```
+
+Szczegóły: [Dashboard](docs/DASHBOARD.md).
+
 **Zespół i moduły**
 
 | Osoba | Odpowiedzialność | Główne pliki |
@@ -77,7 +86,7 @@ Wyniki nie nadpisują wcześniejszych przebiegów i są ignorowane przez Git.
 | Łukasz Borysiuk | Miasto, miejsca aktywności i mobilność | `src/city.py`, przyszły `src/mobility.py` |
 | Raman Chmirou | Ryzyko, zmęczenie i przestrzeganie zasad | `src/behavior.py` |
 | Karol Baran | Strategie ograniczeń, kwarantanna i eksperymenty | `src/policies.py`, przyszły `src/experiments.py` |
-| Misha Daniov | Dashboard, wizualizacja i prezentacja wyników | przyszłe `app.py`, `src/charts.py`; uzgodnione zmiany w `src/results.py` |
+| Misha Daniov | Dashboard, wizualizacja i prezentacja wyników | `app.py`, `src/charts.py`; uzgodnione zmiany w `src/results.py` |
 
 Stack: Python, Mesa, NumPy, SciPy, pandas, Matplotlib i docelowo Streamlit.
 
@@ -88,6 +97,7 @@ Stack: Python, Mesa, NumPy, SciPy, pandas, Matplotlib i docelowo Streamlit.
 - [Interfejsy](docs/INTERFACES.md) — jak podłączyć własny moduł.
 - [Pierwsze zadania](docs/TASKS.md) — zakres prac dla zespołu.
 - [Zasady współpracy](CONTRIBUTING.md) — gałęzie, testy i pull requesty.
+- [Dashboard](docs/DASHBOARD.md) — uruchomienie, interpretacja wykresów i eksport.
 - [Stan projektu](docs/STATUS.md) — ukończone elementy i następny krok.
 
 Kod znajduje się w `src/`, konfiguracje w `configs/`, a testy w `tests/`.
